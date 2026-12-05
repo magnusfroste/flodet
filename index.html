@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flödet – så väljer algoritmen vad du ser</title>
+  <meta name="description" content="Träna ett påhittat videoflöde och se algoritmen smalna av det. Rankningsregler, filterbubblor, gratisappens affärsmodell och hur du tar kontrollen. Åk 7–9.">
+  <meta name="skolappar:version" content="1.0.0">
+  <meta name="skolappar:updated" content="2026-12-04">
+  <meta name="theme-color" content="#3f2f86">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <!-- Skolappar's snippet: anonymous counts of how the app is used, for its maker. Remove the line to opt out. -->
+  <script src="https://www.skolappar.org/kotten.js" defer></script></head>
+<body>
+  <main id="app" class="app">
+    <!-- Top left is Kotten's (Skolappar's home button): the bar starts to the right of it (style.css, .bar) -->
+    <header class="bar">
+      <button class="back" id="back" type="button" hidden aria-label="Tillbaka till stationerna">‹ Stationer</button>
+      <span class="score" id="score" aria-live="polite">⭐ 0</span>
+      <button class="icon" id="sound" type="button" aria-label="Ljud på" aria-pressed="true">🔊</button>
+    </header>
+
+    <section class="screen" id="home">
+      <h1>Flödet</h1>
+      <p class="lead">Så väljer algoritmen vad du ser. Träna ett videoflöde i den påhittade appen <b>Svepa</b> – och se vad som händer.</p>
+      <div class="stations">
+        <button class="station" data-go="feed" type="button"><span class="emoji" aria-hidden="true">📱</span><b>1. Träna flödet</b><small>svep, titta, gilla – se profilen smalna</small><i id="star-feed"></i></button>
+        <button class="station" data-go="rank" type="button"><span class="emoji" aria-hidden="true">🧮</span><b>2. Gissa nästa</b><small>räkna som rankningsregeln</small><i id="star-rank"></i></button>
+        <button class="station" data-go="bubble" type="button"><span class="emoji" aria-hidden="true">🫧</span><b>3. Två flöden</b><small>filterbubblor och ekokammare</small><i id="star-bubble"></i></button>
+        <button class="station" data-go="free" type="button"><span class="emoji" aria-hidden="true">💸</span><b>4. Gratis-appen</b><small>tid, annonser och din data</small><i id="star-free"></i></button>
+        <button class="station" data-go="control" type="button"><span class="emoji" aria-hidden="true">🎛️</span><b>5. Ta kontrollen</b><small>styr om ditt flöde</small><i id="star-control"></i></button>
+        <button class="station" data-go="quiz" type="button"><span class="emoji" aria-hidden="true">📝</span><b>6. Slutfrågor</b><small>åtta blandade, med förklaring</small><i id="star-quiz"></i></button>
+      </div>
+      <div class="row homeend">
+        <button class="secondary" type="button" data-go="profile" id="open-profile">📊 Din flödesprofil</button>
+        <button class="back" type="button" data-go="info" id="open-info">För läraren</button>
+      </div>
+      <p class="fine">Gratis, utan konto och utan reklam. Svepa, kontona och Ekbacka kommun är påhittade. Det du gör sparas bara på den här enheten.</p>
+    </section>
+
+    <!-- Station 1: train a feed – a live model of interest, queue and narrowing -->
+    <section class="screen" id="feed" hidden>
+      <h2>Träna flödet <span class="count" id="feed-count"></span></h2>
+      <div class="prog" id="feed-prog"></div>
+      <p class="task" id="feed-task"></p>
+      <div class="choices" id="feed-guess"></div>
+      <div class="split" id="feed-split">
+        <div class="phone" aria-label="Appen Svepa">
+          <div class="appbar"><span>Svepa</span><span>För dig</span></div>
+          <div class="clip" id="feed-clip"></div>
+          <div class="acts">
+            <button type="button" id="feed-swipe">⏭ Svep förbi</button>
+            <button type="button" id="feed-watch">▶ Titta klart</button>
+            <button type="button" id="feed-like" aria-pressed="false">❤ Gilla</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Vad appen tror att du gillar</h3>
+          <div class="bars" id="feed-bars"></div>
+          <h3>Nästa 10 i kön</h3>
+          <div class="queue" id="feed-queue"></div>
+          <p class="meta" id="feed-meta"></p>
+        </div>
+      </div>
+      <div class="feedback" id="feed-fb" aria-live="polite"></div>
+      <div class="row" id="feed-ctl"></div>
+    </section>
+
+    <!-- Station 2: predict what a ranking rule shows first -->
+    <section class="screen" id="rank" hidden>
+      <h2>Gissa nästa <span class="count" id="rank-count"></span></h2>
+      <div class="prog" id="rank-prog"></div>
+      <div class="rule" id="rank-rule"></div>
+      <p class="interest" id="rank-int"></p>
+      <p class="task" id="rank-task"></p>
+      <div class="cands" id="rank-cands"></div>
+      <div class="feedback" id="rank-fb" aria-live="polite"></div>
+      <div class="row" id="rank-ctl"></div>
+    </section>
+
+    <!-- Station 3: two users, one question, two feeds -->
+    <section class="screen" id="bubble" hidden>
+      <h2>Två flöden <span class="count" id="bubble-count"></span></h2>
+      <div class="prog" id="bubble-prog"></div>
+      <p class="task" id="bubble-task"></p>
+      <div class="controls" id="bubble-controls">
+        <label class="slider"><span>Personalisering: <b id="bubble-pv">0 %</b></span>
+          <input type="range" id="bubble-pers" min="0" max="100" step="25" value="0" aria-label="Personalisering i procent"></label>
+        <div class="toggle" role="group" aria-label="Sortering">
+          <button type="button" id="bubble-new" aria-pressed="true">🕒 Nyast först</button>
+          <button type="button" id="bubble-eng" aria-pressed="false">🔥 Mest engagemang</button>
+        </div>
+      </div>
+      <div class="choices" id="bubble-choices"></div>
+      <div class="feedback" id="bubble-fb" aria-live="polite"></div>
+      <div class="row" id="bubble-ctl"></div>
+      <p class="meta center" id="bubble-stat"></p>
+      <div class="feeds" id="bubble-feeds"></div>
+    </section>
+
+    <!-- Station 4: the free app – attention becomes ads, behaviour becomes data -->
+    <section class="screen" id="free" hidden>
+      <h2>Gratis-appen <span class="count" id="free-count"></span></h2>
+      <div class="prog" id="free-prog"></div>
+      <p class="task" id="free-task"></p>
+      <div class="calc" id="free-calc">
+        <label class="slider"><span>Tid i appen per dag: <b id="free-mv"></b></span><input type="range" id="free-min" min="5" max="180" step="5" value="45" aria-label="Minuter per dag"></label>
+        <label class="slider"><span>Ett klipp är: <b id="free-lv"></b></span><input type="range" id="free-len" min="10" max="60" step="5" value="20" aria-label="Sekunder per klipp"></label>
+        <label class="slider"><span>Annons: <b id="free-ev"></b></span><input type="range" id="free-every" min="3" max="10" step="1" value="5" aria-label="Var hur många klipp är en annons"></label>
+        <div class="out" id="free-out" aria-live="polite"></div>
+      </div>
+      <div class="choices" id="free-choices"></div>
+      <div class="feedback" id="free-fb" aria-live="polite"></div>
+      <div class="row" id="free-ctl"></div>
+    </section>
+
+    <!-- Station 5: take control – missions with a few moves -->
+    <section class="screen" id="control" hidden>
+      <h2>Ta kontrollen <span class="count" id="control-count"></span></h2>
+      <div class="prog" id="control-prog"></div>
+      <p class="task" id="control-task"></p>
+      <div class="split" id="control-split">
+        <div class="phone" aria-label="Appen Svepa">
+          <div class="appbar"><span>Svepa</span><span id="control-mode">För dig</span></div>
+          <div class="clip" id="control-clip"></div>
+        </div>
+        <div class="panel">
+          <h3>Nästa 10 i kön</h3>
+          <div class="queue" id="control-queue"></div>
+          <p class="meta" id="control-meta"></p>
+          <div class="tools" id="control-tools"></div>
+          <div class="topics" id="control-topics" hidden></div>
+        </div>
+      </div>
+      <div class="feedback" id="control-fb" aria-live="polite"></div>
+      <div class="row" id="control-ctl"></div>
+    </section>
+
+    <!-- The final quiz -->
+    <section class="screen" id="quiz" hidden>
+      <h2>Slutfrågor <span class="count" id="quiz-count"></span></h2>
+      <div class="prog" id="quiz-prog"></div>
+      <p class="question" id="quiz-q"></p>
+      <div class="choices" id="quiz-choices"></div>
+      <div class="feedback" id="quiz-fb" aria-live="polite"></div>
+      <div class="row" id="quiz-ctl"></div>
+    </section>
+
+    <!-- The end profile: everything comes from this device's own play -->
+    <section class="screen" id="profile" hidden>
+      <h2>Din flödesprofil</h2>
+      <div class="profile" id="profile-card"></div>
+      <div class="row" id="profile-ctl"></div>
+    </section>
+
+    <section class="screen" id="info" hidden>
+      <h2>För läraren</h2>
+      <div class="infotext">
+        <h3>Det här tränar appen (Lgr22, åk 7–9)</h3>
+        <ul id="info-lgr"></ul>
+        <h3>Så kan du använda den i en lektion</h3>
+        <ol>
+          <li>Visa station 1 på tavlan: låt klassen gissa hur många klipp det tar innan flödet smalnar – och prova.</li>
+          <li>Eleverna gör station 2–5 i par (3–5 minuter per station); stanna vid Två flöden och diskutera.</li>
+          <li>Avsluta med Slutfrågor och låt var och en titta på sin flödesprofil – och jämföra med sitt riktiga flöde.</li>
+        </ol>
+        <h3>Att diskutera</h3>
+        <ul>
+          <li>Vad tycker du – ska du kunna välja bort personaliseringen helt? Varför, varför inte?</li>
+          <li>Är det okej att en app visar det som gör folk upprörda, om det är det de tittar på?</li>
+          <li>Vad är din tid och din data värd – och vem bestämmer det?</li>
+        </ul>
+        <p>Modellen i appen är förenklad och påhittad: riktiga appar använder många fler signaler och visar inte exakt hur de räknar. Mekanismerna – signaler, rankning, återkoppling, personalisering, annonsmodellen – är de verkliga.</p>
+        <p>Mer: <a href="https://www.statensmedierad.se" target="_blank" rel="noopener">statensmedierad.se</a> · <a href="https://internetstiftelsen.se" target="_blank" rel="noopener">internetstiftelsen.se</a></p>
+      </div>
+    </section>
+  </main>
+  <script src="core.js"></script>
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
